@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, AlertCircle } from "lucide-react";
+import { Truck, AlertCircle, Flame, Droplet, Package, Plane, Container, Beaker, Sparkles } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -100,14 +100,24 @@ export default function Dashboard() {
   const overstayingVehicles = currentEntries?.filter(entry => isOverstaying(entry.time_in)) || [];
   const displayedVehicles = vehicleFilter === "all" ? currentEntries : overstayingVehicles;
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case "critical":
-        return "bg-destructive text-destructive-foreground";
-      case "warning":
-        return "bg-warning text-warning-foreground";
+  const getProductIcon = (product: string) => {
+    switch (product.toLowerCase()) {
+      case "lpg":
+        return <Flame className="h-5 w-5 text-muted-foreground" />;
+      case "propylene":
+        return <Droplet className="h-5 w-5 text-muted-foreground" />;
+      case "bitumen bulk":
+        return <Package className="h-5 w-5 text-muted-foreground" />;
+      case "atf":
+        return <Plane className="h-5 w-5 text-muted-foreground" />;
+      case "container":
+        return <Container className="h-5 w-5 text-muted-foreground" />;
+      case "chemical":
+        return <Beaker className="h-5 w-5 text-muted-foreground" />;
+      case "sulphur":
+        return <Sparkles className="h-5 w-5 text-muted-foreground" />;
       default:
-        return "bg-success text-success-foreground";
+        return <Truck className="h-5 w-5 text-muted-foreground" />;
     }
   };
 
@@ -124,102 +134,6 @@ export default function Dashboard() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Total Capacity</CardTitle>
-            <Truck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">{totalCapacity}</div>
-            <p className="text-xs text-muted-foreground">parking slots</p>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Currently Parked</CardTitle>
-            <Truck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-primary">{totalOccupied}</div>
-            <p className="text-xs text-muted-foreground">trucks inside</p>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Available</CardTitle>
-            <Truck className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-success">{totalCapacity - totalOccupied}</div>
-            <p className="text-xs text-muted-foreground">slots free</p>
-          </CardContent>
-        </Card>
-
-        <Card className="shadow-card">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Occupancy Rate</CardTitle>
-            <AlertCircle className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold">
-              {totalCapacity > 0 ? Math.round((totalOccupied / totalCapacity) * 100) : 0}%
-            </div>
-            <p className="text-xs text-muted-foreground">overall usage</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
-        {occupancyData.map((item) => (
-          <Card key={item.product} className="shadow-card hover:shadow-elevated transition-all">
-            <CardHeader className="pb-3">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-base font-semibold">{item.product}</CardTitle>
-                <Badge variant="outline" className={getStatusColor(item.status)}>
-                  {item.status}
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Occupied:</span>
-                <span className="font-semibold">{item.occupied}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Available:</span>
-                <span className="font-semibold text-success">{item.available}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Capacity:</span>
-                <span className="font-semibold">{item.capacity}</span>
-              </div>
-              
-              <div className="space-y-1">
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>Utilization</span>
-                  <span>{Math.round(item.percentage)}%</span>
-                </div>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
-                  <div
-                    className={`h-full transition-all ${
-                      item.status === "critical"
-                        ? "bg-destructive"
-                        : item.status === "warning"
-                        ? "bg-warning"
-                        : "bg-primary"
-                    }`}
-                    style={{ width: `${Math.min(item.percentage, 100)}%` }}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
       <Card className="shadow-card">
         <CardHeader>
           <CardTitle>Currently Parked Vehicles</CardTitle>
@@ -310,6 +224,40 @@ export default function Dashboard() {
           </Tabs>
         </CardContent>
       </Card>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        <Card className="shadow-card">
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <CardTitle className="text-base font-medium">Total Vehicles</CardTitle>
+            <Truck className="h-5 w-5 text-muted-foreground" />
+          </CardHeader>
+          <CardContent className="space-y-2">
+            <div className="text-3xl font-bold">{totalOccupied}</div>
+            <p className="text-sm text-muted-foreground">{totalCapacity} total slots</p>
+          </CardContent>
+        </Card>
+
+        {occupancyData.map((item) => (
+          <Card key={item.product} className="shadow-card hover:shadow-elevated transition-all">
+            <CardHeader className="flex flex-row items-center justify-between pb-3">
+              <CardTitle className="text-base font-medium">{item.product}</CardTitle>
+              {getProductIcon(item.product)}
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="text-3xl font-bold">
+                {item.occupied} / {item.capacity}
+              </div>
+              <p className="text-sm text-muted-foreground">{item.available} slots available</p>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+                <div
+                  className="h-full bg-primary transition-all"
+                  style={{ width: `${Math.min(item.percentage, 100)}%` }}
+                />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }
