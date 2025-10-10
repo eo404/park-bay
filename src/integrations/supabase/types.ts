@@ -14,6 +14,30 @@ export type Database = {
   }
   public: {
     Tables: {
+      notification_settings: {
+        Row: {
+          created_at: string | null
+          id: string
+          notification_message: string
+          overtime_threshold_hours: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          notification_message?: string
+          overtime_threshold_hours?: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          notification_message?: string
+          overtime_threshold_hours?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       parking_config: {
         Row: {
           created_at: string | null

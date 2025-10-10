@@ -7,9 +7,10 @@ import Dashboard from "@/components/Dashboard";
 import EntryForm from "@/components/EntryForm";
 import ExitForm from "@/components/ExitForm";
 import ReportsView from "@/components/ReportsView";
-import { LayoutDashboard, LogIn, LogOut, FileText, User, LogOut as LogoutIcon } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut, FileText, User, LogOut as LogoutIcon, Settings } from "lucide-react";
 import { toast } from "sonner";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
+import SettingsView from "@/components/Settings";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -85,7 +86,7 @@ const Index = () => {
 
       <main className="container mx-auto px-4 py-8">
         <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4 lg:w-[600px] shadow-card">
+          <TabsList className="grid w-full grid-cols-5 lg:w-[700px] shadow-card">
             <TabsTrigger value="dashboard" className="flex items-center gap-2">
               <LayoutDashboard className="h-4 w-4" />
               <span className="hidden sm:inline">Dashboard</span>
@@ -101,6 +102,10 @@ const Index = () => {
             <TabsTrigger value="reports" className="flex items-center gap-2">
               <FileText className="h-4 w-4" />
               <span className="hidden sm:inline">Reports</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2">
+              <Settings className="h-4 w-4" />
+              <span className="hidden sm:inline">Settings</span>
             </TabsTrigger>
           </TabsList>
 
@@ -164,6 +169,10 @@ const Index = () => {
 
           <TabsContent value="reports" className="space-y-4">
             <ReportsView />
+          </TabsContent>
+
+          <TabsContent value="settings" className="space-y-4">
+            <SettingsView />
           </TabsContent>
         </Tabs>
       </main>
