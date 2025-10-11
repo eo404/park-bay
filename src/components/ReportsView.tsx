@@ -8,6 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { format, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
 import { FileText, FileSpreadsheet, FileDown, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
@@ -17,7 +18,7 @@ import * as XLSX from "xlsx";
 import { cn } from "@/lib/utils";
 
 const PRODUCTS = [
-  "All",
+  "Select product",
   "LPG",
   "Propylene",
   "Bitumen Bulk",
@@ -27,11 +28,32 @@ const PRODUCTS = [
   "Sulphur",
 ];
 
+const YEARS = Array.from({ length: 10 }, (_, i) => new Date().getFullYear() - i);
+const MONTHS = [
+  { value: 0, label: "January" },
+  { value: 1, label: "February" },
+  { value: 2, label: "March" },
+  { value: 3, label: "April" },
+  { value: 4, label: "May" },
+  { value: 5, label: "June" },
+  { value: 6, label: "July" },
+  { value: 7, label: "August" },
+  { value: 8, label: "September" },
+  { value: 9, label: "October" },
+  { value: 10, label: "November" },
+  { value: 11, label: "December" },
+];
+
 export default function ReportsView() {
-  const [productFilter, setProductFilter] = useState("All");
+  const [productFilter, setProductFilter] = useState("Select product");
   const [dateFrom, setDateFrom] = useState<Date>();
   const [dateTo, setDateTo] = useState<Date>();
   const [filterType, setFilterType] = useState<"all" | "day" | "month" | "year">("all");
+  const [selectedYear, setSelectedYear] = useState<number>(new Date().getFullYear());
+  const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportType, setExportType] = useState<"parked" | "exited">("parked");
+  const [exportFormat, setExportFormat] = useState<"pdf" | "excel" | "word">("pdf");
 
   const { data: entries } = useQuery({
     queryKey: ["parking-history", productFilter, dateFrom, dateTo, filterType],
@@ -41,7 +63,7 @@ export default function ReportsView() {
         .select("*")
         .order("time_in", { ascending: false });
 
-      if (productFilter !== "All") {
+      if (productFilter !== "Select product") {
         query = query.eq("product", productFilter as any);
       }
 
@@ -52,13 +74,13 @@ export default function ReportsView() {
         const endOfDay = new Date(dateFrom);
         endOfDay.setHours(23, 59, 59, 999);
         query = query.gte("time_in", startOfDay.toISOString()).lte("time_in", endOfDay.toISOString());
-      } else if (filterType === "month" && dateFrom) {
-        const start = startOfMonth(dateFrom);
-        const end = endOfMonth(dateFrom);
+      } else if (filterType === "month") {
+        const start = new Date(selectedYear, selectedMonth, 1);
+        const end = endOfMonth(start);
         query = query.gte("time_in", start.toISOString()).lte("time_in", end.toISOString());
-      } else if (filterType === "year" && dateFrom) {
-        const start = startOfYear(dateFrom);
-        const end = endOfYear(dateFrom);
+      } else if (filterType === "year") {
+        const start = new Date(selectedYear, 0, 1);
+        const end = new Date(selectedYear, 11, 31, 23, 59, 59, 999);
         query = query.gte("time_in", start.toISOString()).lte("time_in", end.toISOString());
       } else if (dateFrom && dateTo) {
         query = query.gte("time_in", dateFrom.toISOString()).lte("time_in", dateTo.toISOString());
@@ -262,6 +284,17 @@ export default function ReportsView() {
     toast.success("Word document exported successfully");
   };
 
+  const handleExport = () => {
+    if (exportFormat === "pdf") {
+      exportToPDF(exportType);
+    } else if (exportFormat === "excel") {
+      exportToExcel(exportType);
+    } else {
+      exportToWord(exportType);
+    }
+    setExportDialogOpen(false);
+  };
+
   return (
     <div className="space-y-6">
       <Card className="shadow-card">
@@ -275,8 +308,8 @@ export default function ReportsView() {
             {/* Filters Row */}
             <div className="flex flex-wrap items-center gap-3">
               <Select value={productFilter} onValueChange={setProductFilter}>
-                <SelectTrigger className="w-[140px]">
-                  <SelectValue placeholder="Product" />
+                <SelectTrigger className="w-[160px]">
+                  <SelectValue placeholder="Select product" />
                 </SelectTrigger>
                 <SelectContent>
                   {PRODUCTS.map((product) => (
@@ -299,7 +332,7 @@ export default function ReportsView() {
                 </SelectContent>
               </Select>
 
-              {filterType !== "all" && (
+              {filterType === "day" && (
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
@@ -322,6 +355,50 @@ export default function ReportsView() {
                     />
                   </PopoverContent>
                 </Popover>
+              )}
+
+              {filterType === "month" && (
+                <>
+                  <Select value={selectedMonth.toString()} onValueChange={(val) => setSelectedMonth(parseInt(val))}>
+                    <SelectTrigger className="w-[140px]">
+                      <SelectValue placeholder="Select month" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {MONTHS.map((month) => (
+                        <SelectItem key={month.value} value={month.value.toString()}>
+                          {month.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <Select value={selectedYear.toString()} onValueChange={(val) => setSelectedYear(parseInt(val))}>
+                    <SelectTrigger className="w-[120px]">
+                      <SelectValue placeholder="Select year" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {YEARS.map((year) => (
+                        <SelectItem key={year} value={year.toString()}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
+              )}
+
+              {filterType === "year" && (
+                <Select value={selectedYear.toString()} onValueChange={(val) => setSelectedYear(parseInt(val))}>
+                  <SelectTrigger className="w-[120px]">
+                    <SelectValue placeholder="Select year" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {YEARS.map((year) => (
+                      <SelectItem key={year} value={year.toString()}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               )}
 
               {filterType === "all" && dateFrom && (
@@ -351,75 +428,65 @@ export default function ReportsView() {
                   </Popover>
                 </>
               )}
-            </div>
 
-            {/* Export Options */}
-            <div className="space-y-2">
-              <div>
-                <p className="text-sm font-medium mb-2">Export Currently Parked:</p>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToPDF("parked")}
-                    className="gap-2"
-                  >
+              <Dialog open={exportDialogOpen} onOpenChange={setExportDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="default" className="gap-2 ml-auto">
                     <FileDown className="h-4 w-4" />
-                    PDF
+                    Export
                   </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToExcel("parked")}
-                    className="gap-2"
-                  >
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Excel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToWord("parked")}
-                    className="gap-2"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Word
-                  </Button>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-sm font-medium mb-2">Export Exited Vehicles:</p>
-                <div className="flex gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToPDF("exited")}
-                    className="gap-2"
-                  >
-                    <FileDown className="h-4 w-4" />
-                    PDF
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToExcel("exited")}
-                    className="gap-2"
-                  >
-                    <FileSpreadsheet className="h-4 w-4" />
-                    Excel
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => exportToWord("exited")}
-                    className="gap-2"
-                  >
-                    <FileText className="h-4 w-4" />
-                    Word
-                  </Button>
-                </div>
-              </div>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Export Report</DialogTitle>
+                  </DialogHeader>
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">What to export:</label>
+                      <Select value={exportType} onValueChange={(val: "parked" | "exited") => setExportType(val)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="parked">Currently Parked ({activeEntries.length})</SelectItem>
+                          <SelectItem value="exited">Exited Vehicles ({completedEntries.length})</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <label className="text-sm font-medium">Format:</label>
+                      <Select value={exportFormat} onValueChange={(val: "pdf" | "excel" | "word") => setExportFormat(val)}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pdf">
+                            <div className="flex items-center gap-2">
+                              <FileDown className="h-4 w-4" />
+                              PDF
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="excel">
+                            <div className="flex items-center gap-2">
+                              <FileSpreadsheet className="h-4 w-4" />
+                              Excel
+                            </div>
+                          </SelectItem>
+                          <SelectItem value="word">
+                            <div className="flex items-center gap-2">
+                              <FileText className="h-4 w-4" />
+                              Word
+                            </div>
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <Button onClick={handleExport} className="w-full">
+                      Export Report
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
             </div>
           </div>
         </CardHeader>
