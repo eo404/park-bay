@@ -6,12 +6,15 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
-import { FileText, FileSpreadsheet, FileDown } from "lucide-react";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { format, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
+import { FileText, FileSpreadsheet, FileDown, CalendarIcon } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
+import { cn } from "@/lib/utils";
 
 const PRODUCTS = [
   "All",
@@ -26,18 +29,39 @@ const PRODUCTS = [
 
 export default function ReportsView() {
   const [productFilter, setProductFilter] = useState("All");
+  const [dateFrom, setDateFrom] = useState<Date>();
+  const [dateTo, setDateTo] = useState<Date>();
+  const [filterType, setFilterType] = useState<"all" | "day" | "month" | "year">("all");
 
   const { data: entries } = useQuery({
-    queryKey: ["parking-history", productFilter],
+    queryKey: ["parking-history", productFilter, dateFrom, dateTo, filterType],
     queryFn: async () => {
       let query = supabase
         .from("parking_entries")
         .select("*")
-        .order("time_in", { ascending: false })
-        .limit(100);
+        .order("time_in", { ascending: false });
 
       if (productFilter !== "All") {
         query = query.eq("product", productFilter as any);
+      }
+
+      // Apply date filters
+      if (filterType === "day" && dateFrom) {
+        const startOfDay = new Date(dateFrom);
+        startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay = new Date(dateFrom);
+        endOfDay.setHours(23, 59, 59, 999);
+        query = query.gte("time_in", startOfDay.toISOString()).lte("time_in", endOfDay.toISOString());
+      } else if (filterType === "month" && dateFrom) {
+        const start = startOfMonth(dateFrom);
+        const end = endOfMonth(dateFrom);
+        query = query.gte("time_in", start.toISOString()).lte("time_in", end.toISOString());
+      } else if (filterType === "year" && dateFrom) {
+        const start = startOfYear(dateFrom);
+        const end = endOfYear(dateFrom);
+        query = query.gte("time_in", start.toISOString()).lte("time_in", end.toISOString());
+      } else if (dateFrom && dateTo) {
+        query = query.gte("time_in", dateFrom.toISOString()).lte("time_in", dateTo.toISOString());
       }
 
       const { data, error } = await query;
@@ -59,108 +83,110 @@ export default function ReportsView() {
   const activeEntries = entries?.filter((e) => !e.time_out) || [];
   const completedEntries = entries?.filter((e) => e.time_out) || [];
 
-  const exportToPDF = () => {
+  const exportToPDF = (type: "parked" | "exited") => {
     const doc = new jsPDF();
     
-    doc.setFontSize(18);
-    doc.text("Parking Report", 14, 20);
+    doc.setFontSize(20);
+    doc.text("Truck Parking Management System", 14, 20);
     doc.setFontSize(11);
-    doc.text(`Filter: ${productFilter}`, 14, 28);
-    doc.text(`Generated: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 14, 34);
+    doc.text(`Report Type: ${type === "parked" ? "Currently Parked" : "Exited Vehicles"}`, 14, 28);
+    doc.text(`Filter: ${productFilter}`, 14, 34);
+    doc.text(`Generated: ${format(new Date(), "dd/MM/yyyy HH:mm")}`, 14, 40);
 
-    // Currently Parked Section
-    doc.setFontSize(14);
-    doc.text(`Currently Parked (${activeEntries.length})`, 14, 45);
-    
-    const activeData = activeEntries.map((entry) => {
-      const duration = new Date().getTime() - new Date(entry.time_in).getTime();
-      const hours = Math.floor(duration / (1000 * 60 * 60));
-      const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
-      
-      return [
+    if (type === "parked") {
+      const activeData = activeEntries.map((entry) => {
+        const duration = new Date().getTime() - new Date(entry.time_in).getTime();
+        const hours = Math.floor(duration / (1000 * 60 * 60));
+        const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+        
+        return [
+          `#${entry.token_number}`,
+          entry.truck_number,
+          entry.product,
+          format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
+          "-",
+          format(new Date(entry.time_in), "dd-MM-yy"),
+          `${hours}h ${minutes}m`
+        ];
+      });
+
+      autoTable(doc, {
+        startY: 48,
+        head: [["Token", "Truck Number", "Product", "Entry Time", "Exit Time", "Date", "Duration"]],
+        body: activeData.length > 0 ? activeData : [["No trucks currently parked", "", "", "", "", "", ""]],
+      });
+    } else {
+      const completedData = completedEntries.map((entry) => [
         `#${entry.token_number}`,
         entry.truck_number,
         entry.product,
         format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
-        `${hours}h ${minutes}m`
-      ];
-    });
+        entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-",
+        format(new Date(entry.time_in), "dd-MM-yy"),
+        formatDuration(entry.parking_duration as string)
+      ]);
 
-    autoTable(doc, {
-      startY: 50,
-      head: [["Token", "Truck Number", "Product", "Entry Time", "Duration"]],
-      body: activeData.length > 0 ? activeData : [["No trucks currently parked", "", "", "", ""]],
-    });
+      autoTable(doc, {
+        startY: 48,
+        head: [["Token", "Truck Number", "Product", "Entry Time", "Exit Time", "Date", "Duration"]],
+        body: completedData.length > 0 ? completedData : [["No exit records found", "", "", "", "", "", ""]],
+      });
+    }
 
-    // Recent Exits Section
-    const finalY = (doc as any).lastAutoTable.finalY || 50;
-    doc.setFontSize(14);
-    doc.text(`Recent Exits (${completedEntries.length})`, 14, finalY + 15);
-
-    const completedData = completedEntries.map((entry) => [
-      `#${entry.token_number}`,
-      entry.truck_number,
-      entry.product,
-      format(new Date(entry.time_in), "dd/MM HH:mm"),
-      entry.time_out ? format(new Date(entry.time_out), "dd/MM HH:mm") : "-",
-      formatDuration(entry.parking_duration as string)
-    ]);
-
-    autoTable(doc, {
-      startY: finalY + 20,
-      head: [["Token", "Truck Number", "Product", "Entry Time", "Exit Time", "Duration"]],
-      body: completedData.length > 0 ? completedData : [["No exit records found", "", "", "", "", ""]],
-    });
-
-    doc.save(`parking-report-${format(new Date(), "yyyy-MM-dd")}.pdf`);
+    doc.save(`${type}-vehicles-${format(new Date(), "yyyy-MM-dd")}.pdf`);
     toast.success("PDF report exported successfully");
   };
 
-  const exportToExcel = () => {
+  const exportToExcel = (type: "parked" | "exited") => {
     const wb = XLSX.utils.book_new();
 
-    // Currently Parked Sheet
-    const activeData = activeEntries.map((entry) => {
-      const duration = new Date().getTime() - new Date(entry.time_in).getTime();
-      const hours = Math.floor(duration / (1000 * 60 * 60));
-      const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
-      
-      return {
+    if (type === "parked") {
+      const activeData = activeEntries.map((entry) => {
+        const duration = new Date().getTime() - new Date(entry.time_in).getTime();
+        const hours = Math.floor(duration / (1000 * 60 * 60));
+        const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
+        
+        return {
+          "Token": `#${entry.token_number}`,
+          "Truck Number": entry.truck_number,
+          "Product": entry.product,
+          "Entry Time": format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
+          "Exit Time": "-",
+          "Date": format(new Date(entry.time_in), "dd-MM-yy"),
+          "Duration": `${hours}h ${minutes}m`
+        };
+      });
+
+      const activeSheet = XLSX.utils.json_to_sheet(activeData);
+      XLSX.utils.book_append_sheet(wb, activeSheet, "Currently Parked");
+    } else {
+      const completedData = completedEntries.map((entry) => ({
         "Token": `#${entry.token_number}`,
         "Truck Number": entry.truck_number,
         "Product": entry.product,
         "Entry Time": format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
-        "Duration": `${hours}h ${minutes}m`
-      };
-    });
+        "Exit Time": entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-",
+        "Date": format(new Date(entry.time_in), "dd-MM-yy"),
+        "Duration": formatDuration(entry.parking_duration as string)
+      }));
 
-    const activeSheet = XLSX.utils.json_to_sheet(activeData);
-    XLSX.utils.book_append_sheet(wb, activeSheet, "Currently Parked");
+      const completedSheet = XLSX.utils.json_to_sheet(completedData);
+      XLSX.utils.book_append_sheet(wb, completedSheet, "Exited Vehicles");
+    }
 
-    // Recent Exits Sheet
-    const completedData = completedEntries.map((entry) => ({
-      "Token": `#${entry.token_number}`,
-      "Truck Number": entry.truck_number,
-      "Product": entry.product,
-      "Entry Time": format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
-      "Exit Time": entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-",
-      "Duration": formatDuration(entry.parking_duration as string)
-    }));
-
-    const completedSheet = XLSX.utils.json_to_sheet(completedData);
-    XLSX.utils.book_append_sheet(wb, completedSheet, "Recent Exits");
-
-    XLSX.writeFile(wb, `parking-report-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
+    XLSX.writeFile(wb, `${type}-vehicles-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
     toast.success("Excel report exported successfully");
   };
 
-  const exportToWord = () => {
+  const exportToWord = (type: "parked" | "exited") => {
+    const data = type === "parked" ? activeEntries : completedEntries;
+    
     let htmlContent = `
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
-          <title>Parking Report</title>
+          <title>${type === "parked" ? "Currently Parked" : "Exited Vehicles"} Report</title>
           <style>
             body { font-family: Arial, sans-serif; margin: 20px; }
             h1 { color: #333; }
@@ -172,13 +198,14 @@ export default function ReportsView() {
           </style>
         </head>
         <body>
-          <h1>Parking Report</h1>
+          <h1>Truck Parking Management System</h1>
           <div class="meta">
+            <p><strong>Report Type:</strong> ${type === "parked" ? "Currently Parked" : "Exited Vehicles"}</p>
             <p><strong>Filter:</strong> ${productFilter}</p>
             <p><strong>Generated:</strong> ${format(new Date(), "dd/MM/yyyy HH:mm")}</p>
           </div>
           
-          <h2>Currently Parked (${activeEntries.length})</h2>
+          <h2>${type === "parked" ? "Currently Parked" : "Exited Vehicles"} (${data.length})</h2>
           <table>
             <thead>
               <tr>
@@ -186,17 +213,21 @@ export default function ReportsView() {
                 <th>Truck Number</th>
                 <th>Product</th>
                 <th>Entry Time</th>
+                <th>Exit Time</th>
+                <th>Date</th>
                 <th>Duration</th>
               </tr>
             </thead>
             <tbody>
     `;
 
-    if (activeEntries.length === 0) {
-      htmlContent += '<tr><td colspan="5">No trucks currently parked</td></tr>';
+    if (data.length === 0) {
+      htmlContent += '<tr><td colspan="7">No records found</td></tr>';
     } else {
-      activeEntries.forEach((entry) => {
-        const duration = new Date().getTime() - new Date(entry.time_in).getTime();
+      data.forEach((entry) => {
+        const duration = type === "parked" 
+          ? new Date().getTime() - new Date(entry.time_in).getTime()
+          : 0;
         const hours = Math.floor(duration / (1000 * 60 * 60));
         const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
         
@@ -206,43 +237,9 @@ export default function ReportsView() {
             <td>${entry.truck_number}</td>
             <td>${entry.product}</td>
             <td>${format(new Date(entry.time_in), "dd/MM/yyyy HH:mm")}</td>
-            <td>${hours}h ${minutes}m</td>
-          </tr>
-        `;
-      });
-    }
-
-    htmlContent += `
-            </tbody>
-          </table>
-          
-          <h2>Recent Exits (${completedEntries.length})</h2>
-          <table>
-            <thead>
-              <tr>
-                <th>Token</th>
-                <th>Truck Number</th>
-                <th>Product</th>
-                <th>Entry Time</th>
-                <th>Exit Time</th>
-                <th>Duration</th>
-              </tr>
-            </thead>
-            <tbody>
-    `;
-
-    if (completedEntries.length === 0) {
-      htmlContent += '<tr><td colspan="6">No exit records found</td></tr>';
-    } else {
-      completedEntries.forEach((entry) => {
-        htmlContent += `
-          <tr>
-            <td>#${entry.token_number}</td>
-            <td>${entry.truck_number}</td>
-            <td>${entry.product}</td>
-            <td>${format(new Date(entry.time_in), "dd/MM/yyyy HH:mm")}</td>
             <td>${entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-"}</td>
-            <td>${formatDuration(entry.parking_duration as string)}</td>
+            <td>${format(new Date(entry.time_in), "dd-MM-yy")}</td>
+            <td>${type === "parked" ? `${hours}h ${minutes}m` : formatDuration(entry.parking_duration as string)}</td>
           </tr>
         `;
       });
@@ -259,7 +256,7 @@ export default function ReportsView() {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
-    link.download = `parking-report-${format(new Date(), "yyyy-MM-dd")}.doc`;
+    link.download = `${type}-vehicles-${format(new Date(), "yyyy-MM-dd")}.doc`;
     link.click();
     URL.revokeObjectURL(url);
     toast.success("Word document exported successfully");
@@ -269,15 +266,17 @@ export default function ReportsView() {
     <div className="space-y-6">
       <Card className="shadow-card">
         <CardHeader>
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-4">
             <CardTitle className="flex items-center gap-2">
               <FileText className="h-5 w-5 text-primary" />
               Parking Reports
             </CardTitle>
-            <div className="flex flex-wrap items-center gap-2">
+            
+            {/* Filters Row */}
+            <div className="flex flex-wrap items-center gap-3">
               <Select value={productFilter} onValueChange={setProductFilter}>
-                <SelectTrigger className="w-[180px]">
-                  <SelectValue />
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Product" />
                 </SelectTrigger>
                 <SelectContent>
                   {PRODUCTS.map((product) => (
@@ -287,34 +286,139 @@ export default function ReportsView() {
                   ))}
                 </SelectContent>
               </Select>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={exportToPDF}
-                  className="gap-2"
-                >
-                  <FileDown className="h-4 w-4" />
-                  PDF
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={exportToExcel}
-                  className="gap-2"
-                >
-                  <FileSpreadsheet className="h-4 w-4" />
-                  Excel
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={exportToWord}
-                  className="gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  Word
-                </Button>
+
+              <Select value={filterType} onValueChange={(val: any) => setFilterType(val)}>
+                <SelectTrigger className="w-[140px]">
+                  <SelectValue placeholder="Filter Type" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">All Time</SelectItem>
+                  <SelectItem value="day">By Day</SelectItem>
+                  <SelectItem value="month">By Month</SelectItem>
+                  <SelectItem value="year">By Year</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {filterType !== "all" && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "w-[200px] justify-start text-left font-normal",
+                        !dateFrom && "text-muted-foreground"
+                      )}
+                    >
+                      <CalendarIcon className="mr-2 h-4 w-4" />
+                      {dateFrom ? format(dateFrom, "PPP") : <span>Pick a date</span>}
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="w-auto p-0">
+                    <Calendar
+                      mode="single"
+                      selected={dateFrom}
+                      onSelect={setDateFrom}
+                      initialFocus
+                    />
+                  </PopoverContent>
+                </Popover>
+              )}
+
+              {filterType === "all" && dateFrom && (
+                <>
+                  <span className="text-sm text-muted-foreground">to</span>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-[200px] justify-start text-left font-normal",
+                          !dateTo && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {dateTo ? format(dateTo, "PPP") : <span>Pick end date</span>}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0">
+                      <Calendar
+                        mode="single"
+                        selected={dateTo}
+                        onSelect={setDateTo}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </>
+              )}
+            </div>
+
+            {/* Export Options */}
+            <div className="space-y-2">
+              <div>
+                <p className="text-sm font-medium mb-2">Export Currently Parked:</p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToPDF("parked")}
+                    className="gap-2"
+                  >
+                    <FileDown className="h-4 w-4" />
+                    PDF
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToExcel("parked")}
+                    className="gap-2"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Excel
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToWord("parked")}
+                    className="gap-2"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Word
+                  </Button>
+                </div>
+              </div>
+
+              <div>
+                <p className="text-sm font-medium mb-2">Export Exited Vehicles:</p>
+                <div className="flex gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToPDF("exited")}
+                    className="gap-2"
+                  >
+                    <FileDown className="h-4 w-4" />
+                    PDF
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToExcel("exited")}
+                    className="gap-2"
+                  >
+                    <FileSpreadsheet className="h-4 w-4" />
+                    Excel
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => exportToWord("exited")}
+                    className="gap-2"
+                  >
+                    <FileText className="h-4 w-4" />
+                    Word
+                  </Button>
+                </div>
               </div>
             </div>
           </div>
