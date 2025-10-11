@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { TruckIcon } from "lucide-react";
+import { z } from "zod";
 
 const PRODUCTS = [
   "LPG",
@@ -19,6 +20,15 @@ const PRODUCTS = [
   "Sulphur",
 ];
 
+const entrySchema = z.object({
+  truck_number: z.string()
+    .trim()
+    .min(1, "Truck number is required")
+    .max(50, "Truck number must be less than 50 characters")
+    .regex(/^[A-Z0-9-]+$/i, "Truck number can only contain letters, numbers, and hyphens"),
+  product: z.string().min(1, "Product is required")
+});
+
 export default function EntryForm() {
   const [truckNumber, setTruckNumber] = useState("");
   const [product, setProduct] = useState("");
@@ -28,8 +38,15 @@ export default function EntryForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    if (!truckNumber || !product) {
-      toast.error("Please fill all fields");
+    // Validate inputs using Zod schema
+    const validationResult = entrySchema.safeParse({
+      truck_number: truckNumber,
+      product: product,
+    });
+
+    if (!validationResult.success) {
+      const errors = validationResult.error.errors;
+      toast.error(errors[0].message);
       return;
     }
 
@@ -39,7 +56,7 @@ export default function EntryForm() {
       const { data, error } = await supabase
         .from("parking_entries")
         .insert([{
-          truck_number: truckNumber.toUpperCase(),
+          truck_number: truckNumber.toUpperCase().trim(),
           product: product as any,
         }])
         .select()
@@ -59,9 +76,7 @@ export default function EntryForm() {
       queryClient.invalidateQueries({ queryKey: ["current-entries"] });
       queryClient.invalidateQueries({ queryKey: ["parking-history"] });
     } catch (error: any) {
-      toast.error("Failed to generate entry slip", {
-        description: error.message,
-      });
+      toast.error("Failed to generate entry slip");
     } finally {
       setIsSubmitting(false);
     }
@@ -85,6 +100,7 @@ export default function EntryForm() {
               value={truckNumber}
               onChange={(e) => setTruckNumber(e.target.value)}
               className="uppercase"
+              maxLength={50}
             />
           </div>
 
