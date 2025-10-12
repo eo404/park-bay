@@ -14,7 +14,7 @@ import { FileText, FileSpreadsheet, FileDown, CalendarIcon } from "lucide-react"
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
-import * as XLSX from "xlsx";
+// CSV export replaces xlsx to avoid known vulnerabilities
 import { cn } from "@/lib/utils";
 
 const PRODUCTS = [
@@ -54,7 +54,7 @@ export default function ReportsView() {
   const [selectedMonth, setSelectedMonth] = useState<number>(new Date().getMonth());
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportType, setExportType] = useState<"parked" | "exited">("parked");
-  const [exportFormat, setExportFormat] = useState<"pdf" | "excel" | "word">("pdf");
+  const [exportFormat, setExportFormat] = useState<"pdf" | "csv" | "word">("pdf");
 
   const { data: entries } = useQuery({
     queryKey: ["parking-history", productFilter, dateFrom, dateTo, filterType],
@@ -163,45 +163,60 @@ export default function ReportsView() {
     toast.success("PDF report exported successfully");
   };
 
-  const exportToExcel = (type: "parked" | "exited") => {
-    const wb = XLSX.utils.book_new();
+  const exportToCSV = (type: "parked" | "exited") => {
+    const headers = [
+      "Token",
+      "Truck Number",
+      "Product",
+      "Entry Time",
+      "Exit Time",
+      "Date",
+      "Duration",
+    ];
 
-    if (type === "parked") {
-      const activeData = activeEntries.map((entry) => {
+    const rows = (type === "parked" ? activeEntries : completedEntries).map((entry) => {
+      if (type === "parked") {
         const duration = new Date().getTime() - new Date(entry.time_in).getTime();
         const hours = Math.floor(duration / (1000 * 60 * 60));
         const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
-        
-        return {
-          "Token": `#${entry.token_number}`,
-          "Truck Number": entry.truck_number,
-          "Product": entry.product,
-          "Entry Time": format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
-          "Exit Time": "-",
-          "Date": format(new Date(entry.time_in), "dd-MM-yy"),
-          "Duration": `${hours}h ${minutes}m`
-        };
-      });
+        return [
+          `#${entry.token_number}`,
+          entry.truck_number,
+          entry.product,
+          format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
+          "-",
+          format(new Date(entry.time_in), "dd-MM-yy"),
+          `${hours}h ${minutes}m`,
+        ];
+      }
+      return [
+        `#${entry.token_number}`,
+        entry.truck_number,
+        entry.product,
+        format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
+        entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-",
+        format(new Date(entry.time_in), "dd-MM-yy"),
+        formatDuration(entry.parking_duration as string),
+      ];
+    });
 
-      const activeSheet = XLSX.utils.json_to_sheet(activeData);
-      XLSX.utils.book_append_sheet(wb, activeSheet, "Currently Parked");
-    } else {
-      const completedData = completedEntries.map((entry) => ({
-        "Token": `#${entry.token_number}`,
-        "Truck Number": entry.truck_number,
-        "Product": entry.product,
-        "Entry Time": format(new Date(entry.time_in), "dd/MM/yyyy HH:mm"),
-        "Exit Time": entry.time_out ? format(new Date(entry.time_out), "dd/MM/yyyy HH:mm") : "-",
-        "Date": format(new Date(entry.time_in), "dd-MM-yy"),
-        "Duration": formatDuration(entry.parking_duration as string)
-      }));
+    const escapeCell = (cell: unknown) => {
+      const s = String(cell ?? "");
+      return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}` + '"' : s;
+    };
 
-      const completedSheet = XLSX.utils.json_to_sheet(completedData);
-      XLSX.utils.book_append_sheet(wb, completedSheet, "Exited Vehicles");
-    }
+    const csv = [headers, ...rows]
+      .map((row) => row.map(escapeCell).join(","))
+      .join("\n");
 
-    XLSX.writeFile(wb, `${type}-vehicles-${format(new Date(), "yyyy-MM-dd")}.xlsx`);
-    toast.success("Excel report exported successfully");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${type}-vehicles-${format(new Date(), "yyyy-MM-dd")}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+    toast.success("CSV report exported successfully");
   };
 
   const exportToWord = (type: "parked" | "exited") => {
@@ -291,8 +306,8 @@ export default function ReportsView() {
   const handleExport = () => {
     if (exportFormat === "pdf") {
       exportToPDF(exportType);
-    } else if (exportFormat === "excel") {
-      exportToExcel(exportType);
+    } else if (exportFormat === "csv") {
+      exportToCSV(exportType);
     } else {
       exportToWord(exportType);
     }
@@ -470,10 +485,10 @@ export default function ReportsView() {
                               PDF
                             </div>
                           </SelectItem>
-                          <SelectItem value="excel">
+                          <SelectItem value="csv">
                             <div className="flex items-center gap-2">
                               <FileSpreadsheet className="h-4 w-4" />
-                              Excel
+                              CSV
                             </div>
                           </SelectItem>
                           <SelectItem value="word">
