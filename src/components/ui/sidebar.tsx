@@ -64,8 +64,10 @@ const SidebarProvider = React.forwardRef<
         _setOpen(openState);
       }
 
-      // This sets the cookie to keep the sidebar state.
-      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}`;
+      // Persist sidebar state in a cookie with safer defaults.
+      const isSecure = typeof window !== "undefined" && window.location.protocol === "https:";
+      const attributes = `path=/; max-age=${SIDEBAR_COOKIE_MAX_AGE}; SameSite=Lax${isSecure ? "; Secure" : ""}`;
+      document.cookie = `${SIDEBAR_COOKIE_NAME}=${openState}; ${attributes}`;
     },
     [setOpenProp, open],
   );

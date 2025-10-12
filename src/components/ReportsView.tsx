@@ -65,7 +65,10 @@ export default function ReportsView() {
         .order("time_in", { ascending: false });
 
       if (productFilter !== "Select product") {
-        query = query.eq("product", productFilter as any);
+        query = query.eq(
+          "product",
+          productFilter as unknown as import("@/integrations/supabase/types").Database["public"]["Enums"]["product_category"]
+        );
       }
 
       // Apply date filters
@@ -321,7 +324,7 @@ export default function ReportsView() {
                 </SelectContent>
               </Select>
 
-              <Select value={filterType} onValueChange={(val: any) => setFilterType(val)}>
+              <Select value={filterType} onValueChange={(val: "all" | "day" | "month" | "year") => setFilterType(val)}>
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Filter Type" />
                 </SelectTrigger>
