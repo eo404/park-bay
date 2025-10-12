@@ -16,6 +16,9 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import * as XLSX from "xlsx";
 import { cn } from "@/lib/utils";
+import type { Database } from "@/integrations/supabase/types";
+
+type ProductCategory = Database["public"]["Enums"]["product_category"];
 
 const PRODUCTS = [
   "Select product",
@@ -64,8 +67,8 @@ export default function ReportsView() {
         .select("*")
         .order("time_in", { ascending: false });
 
-      if (productFilter !== "Select product") {
-        query = query.eq("product", productFilter as any);
+      if (productFilter !== "Select product" && productFilter !== "All") {
+        query = query.eq("product", productFilter as ProductCategory);
       }
 
       // Apply date filters
@@ -321,7 +324,10 @@ export default function ReportsView() {
                 </SelectContent>
               </Select>
 
-              <Select value={filterType} onValueChange={(val: any) => setFilterType(val)}>
+              <Select
+                value={filterType}
+                onValueChange={(val: "all" | "day" | "month" | "year") => setFilterType(val)}
+              >
                 <SelectTrigger className="w-[140px]">
                   <SelectValue placeholder="Filter Type" />
                 </SelectTrigger>

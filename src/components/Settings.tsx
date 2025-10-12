@@ -88,8 +88,9 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ["current-entries"] });
       toast.success("Parking capacity updated successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to update capacity");
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to update capacity";
+      toast.error(message);
     },
   });
 
@@ -113,8 +114,9 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ["notification-settings"] });
       toast.success("Notification settings updated successfully");
     },
-    onError: (error: any) => {
-      toast.error(error.message || "Failed to update notification settings");
+    onError: (error: unknown) => {
+      const message = error instanceof Error ? error.message : "Failed to update notification settings";
+      toast.error(message);
     },
   });
 

@@ -60,7 +60,7 @@ const Index = () => {
       if (error) throw error;
       toast.success("Signed out successfully");
       navigate("/auth");
-    } catch (error: any) {
+  } catch (error: unknown) {
       toast.error("Error signing out");
     }
   };

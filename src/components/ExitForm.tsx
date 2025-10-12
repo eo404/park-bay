@@ -65,10 +65,9 @@ export default function ExitForm() {
       queryClient.invalidateQueries({ queryKey: ["current-entries"] });
       queryClient.invalidateQueries({ queryKey: ["active-entries"] });
       queryClient.invalidateQueries({ queryKey: ["parking-history"] });
-    } catch (error: any) {
-      toast.error("Failed to generate exit slip", {
-        description: error.message,
-      });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error("Failed to generate exit slip", { description: message });
     } finally {
       setIsSubmitting(false);
     }

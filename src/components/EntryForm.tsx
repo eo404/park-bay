@@ -9,6 +9,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { toast } from "sonner";
 import { TruckIcon } from "lucide-react";
 import { z } from "zod";
+import type { Database } from "@/integrations/supabase/types";
+type ProductCategory = Database["public"]["Enums"]["product_category"];
 
 const PRODUCTS = [
   "LPG",
@@ -31,7 +33,7 @@ const entrySchema = z.object({
 
 export default function EntryForm() {
   const [truckNumber, setTruckNumber] = useState("");
-  const [product, setProduct] = useState("");
+  const [product, setProduct] = useState<ProductCategory | "">("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const queryClient = useQueryClient();
 
@@ -57,7 +59,7 @@ export default function EntryForm() {
         .from("parking_entries")
         .insert([{
           truck_number: truckNumber.toUpperCase().trim(),
-          product: product as any,
+          product: product as ProductCategory,
         }])
         .select()
         .single();
@@ -75,8 +77,9 @@ export default function EntryForm() {
       // Refetch data
       queryClient.invalidateQueries({ queryKey: ["current-entries"] });
       queryClient.invalidateQueries({ queryKey: ["parking-history"] });
-    } catch (error: any) {
-      toast.error("Failed to generate entry slip");
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      toast.error("Failed to generate entry slip", { description: message });
     } finally {
       setIsSubmitting(false);
     }
