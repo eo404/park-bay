@@ -57,7 +57,7 @@ export default function EntryForm() {
         .from("parking_entries")
         .insert([{
           truck_number: truckNumber.toUpperCase().trim(),
-          product: product as any,
+          product: product as unknown as import("@/integrations/supabase/types").Database["public"]["Enums"]["product_category"],
         }])
         .select()
         .single();
@@ -75,7 +75,7 @@ export default function EntryForm() {
       // Refetch data
       queryClient.invalidateQueries({ queryKey: ["current-entries"] });
       queryClient.invalidateQueries({ queryKey: ["parking-history"] });
-    } catch (error: any) {
+    } catch (error) {
       toast.error("Failed to generate entry slip");
     } finally {
       setIsSubmitting(false);
