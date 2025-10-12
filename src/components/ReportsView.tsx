@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 const PRODUCTS = [
   "Select product",
+  "All",
   "LPG",
   "Propylene",
   "Bitumen Bulk",
