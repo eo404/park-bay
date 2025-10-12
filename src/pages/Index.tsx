@@ -7,7 +7,7 @@ import Dashboard from "@/components/Dashboard";
 import EntryForm from "@/components/EntryForm";
 import ExitForm from "@/components/ExitForm";
 import ReportsView from "@/components/ReportsView";
-import { LayoutDashboard, LogIn, LogOut, FileText, User, LogOut as LogoutIcon, Settings } from "lucide-react";
+import { LayoutDashboard, LogIn, LogOut, FileText, User, LogOut as LogoutIcon, Settings, Users } from "lucide-react";
 import { toast } from "sonner";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import SettingsView from "@/components/Settings";
@@ -17,6 +17,7 @@ const Index = () => {
   const [activeTab, setActiveTab] = useState("dashboard");
   const [user, setUser] = useState<SupabaseUser | null>(null);
   const [userName, setUserName] = useState<string>("");
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     // Set up auth state listener first
@@ -29,7 +30,7 @@ const Index = () => {
     });
 
     // Then check for existing session
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setUser(session?.user ?? null);
       
       if (!session) {
@@ -38,6 +39,15 @@ const Index = () => {
         // Fetch user name from metadata
         const name = session.user.user_metadata?.name || session.user.email?.split('@')[0] || 'User';
         setUserName(name);
+        
+        // Check if user is admin
+        const { data: roleData } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", session.user.id)
+          .single();
+        
+        setIsAdmin(roleData?.role === "admin");
       }
     });
 
@@ -75,6 +85,12 @@ const Index = () => {
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">{userName}</span>
               </div>
+              {isAdmin && (
+                <Button variant="outline" size="sm" onClick={() => navigate("/users")}>
+                  <Users className="mr-2 h-4 w-4" />
+                  <span className="hidden sm:inline">Users</span>
+                </Button>
+              )}
               <Button variant="outline" size="sm" onClick={handleSignOut}>
                 <LogoutIcon className="mr-2 h-4 w-4" />
                 <span className="hidden sm:inline">Sign Out</span>
