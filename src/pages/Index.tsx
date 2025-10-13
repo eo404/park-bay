@@ -11,6 +11,7 @@ import { LayoutDashboard, LogIn, LogOut, FileText, User, LogOut as LogoutIcon, S
 import { toast } from "sonner";
 import type { User as SupabaseUser } from "@supabase/supabase-js";
 import SettingsView from "@/components/Settings";
+import { ThemeToggle } from "@/components/ThemeToggle";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -85,6 +86,7 @@ const Index = () => {
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">{userName}</span>
               </div>
+              <ThemeToggle />
               {isAdmin && (
                 <Button variant="outline" size="sm" onClick={() => navigate("/users")}>
                   <Users className="mr-2 h-4 w-4" />
