@@ -76,7 +76,7 @@ const Index = () => {
           <div className="flex items-center justify-between">
             <div>
               <h1 className="text-2xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-                PCL KR Parking Management
+                ParkBay
               </h1>
               <p className="text-sm text-muted-foreground">Real-time parking monitoring system</p>
             </div>
