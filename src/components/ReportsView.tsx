@@ -474,7 +474,7 @@ export default function ReportsView() {
                     </div>
                     <div className="space-y-2">
                       <label className="text-sm font-medium">Format:</label>
-                      <Select value={exportFormat} onValueChange={(val: "pdf" | "excel" | "word") => setExportFormat(val)}>
+                      <Select value={exportFormat} onValueChange={(val: "pdf" | "csv" | "word") => setExportFormat(val)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
