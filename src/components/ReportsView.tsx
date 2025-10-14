@@ -10,7 +10,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { format, startOfMonth, endOfMonth, startOfYear, endOfYear } from "date-fns";
-import { FileText, FileSpreadsheet, FileDown, CalendarIcon } from "lucide-react";
+import { FileText, FileSpreadsheet, FileDown, CalendarIcon, ChevronLeft, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
@@ -55,6 +55,9 @@ export default function ReportsView() {
   const [exportDialogOpen, setExportDialogOpen] = useState(false);
   const [exportType, setExportType] = useState<"parked" | "exited">("parked");
   const [exportFormat, setExportFormat] = useState<"pdf" | "csv" | "word">("pdf");
+  const [parkedPage, setParkedPage] = useState(1);
+  const [exitedPage, setExitedPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: entries } = useQuery({
     queryKey: ["parking-history", productFilter, dateFrom, dateTo, filterType],
@@ -108,6 +111,18 @@ export default function ReportsView() {
 
   const activeEntries = entries?.filter((e) => !e.time_out) || [];
   const completedEntries = entries?.filter((e) => e.time_out) || [];
+
+  // Pagination for parked vehicles
+  const parkedTotalPages = Math.ceil(activeEntries.length / itemsPerPage);
+  const parkedStartIndex = (parkedPage - 1) * itemsPerPage;
+  const parkedEndIndex = parkedStartIndex + itemsPerPage;
+  const displayedParkedEntries = activeEntries.slice(parkedStartIndex, parkedEndIndex);
+
+  // Pagination for exited vehicles
+  const exitedTotalPages = Math.ceil(completedEntries.length / itemsPerPage);
+  const exitedStartIndex = (exitedPage - 1) * itemsPerPage;
+  const exitedEndIndex = exitedStartIndex + itemsPerPage;
+  const displayedExitedEntries = completedEntries.slice(exitedStartIndex, exitedEndIndex);
 
   const exportToPDF = (type: "parked" | "exited") => {
     const doc = new jsPDF();
@@ -532,7 +547,7 @@ export default function ReportsView() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      activeEntries.map((entry) => {
+                      displayedParkedEntries.map((entry) => {
                         const duration = new Date().getTime() - new Date(entry.time_in).getTime();
                         const hours = Math.floor(duration / (1000 * 60 * 60));
                         const minutes = Math.floor((duration % (1000 * 60 * 60)) / (1000 * 60));
@@ -555,6 +570,35 @@ export default function ReportsView() {
                   </TableBody>
                 </Table>
               </div>
+              
+              {activeEntries.length > itemsPerPage && (
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {parkedStartIndex + 1} to {Math.min(parkedEndIndex, activeEntries.length)} of {activeEntries.length} entries
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setParkedPage(p => Math.max(1, p - 1))}
+                      disabled={parkedPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="text-sm">
+                      Page {parkedPage} of {parkedTotalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setParkedPage(p => Math.min(parkedTotalPages, p + 1))}
+                      disabled={parkedPage === parkedTotalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div>
@@ -579,7 +623,7 @@ export default function ReportsView() {
                         </TableCell>
                       </TableRow>
                     ) : (
-                      completedEntries.map((entry) => (
+                      displayedExitedEntries.map((entry) => (
                         <TableRow key={entry.id}>
                           <TableCell className="font-medium">#{entry.token_number}</TableCell>
                           <TableCell className="font-mono">{entry.truck_number}</TableCell>
@@ -601,6 +645,35 @@ export default function ReportsView() {
                   </TableBody>
                 </Table>
               </div>
+              
+              {completedEntries.length > itemsPerPage && (
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {exitedStartIndex + 1} to {Math.min(exitedEndIndex, completedEntries.length)} of {completedEntries.length} entries
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setExitedPage(p => Math.max(1, p - 1))}
+                      disabled={exitedPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="text-sm">
+                      Page {exitedPage} of {exitedTotalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setExitedPage(p => Math.min(exitedTotalPages, p + 1))}
+                      disabled={exitedPage === exitedTotalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
         </CardContent>
