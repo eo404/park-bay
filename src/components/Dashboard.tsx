@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Truck, AlertCircle, Flame, Droplet, Package, Plane, Container, Beaker, Sparkles } from "lucide-react";
+import { Truck, AlertCircle, Flame, Droplet, Package, Plane, Container, Beaker, Sparkles, ChevronLeft, ChevronRight } from "lucide-react";
 import { formatDistanceToNow } from "date-fns";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -30,6 +30,8 @@ interface NotificationSettings {
 
 export default function Dashboard() {
   const [vehicleFilter, setVehicleFilter] = useState<"all" | "overstaying">("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 10;
 
   const { data: config } = useQuery({
     queryKey: ["parking-config"],
@@ -98,7 +100,12 @@ export default function Dashboard() {
   };
 
   const overstayingVehicles = currentEntries?.filter(entry => isOverstaying(entry.time_in)) || [];
-  const displayedVehicles = vehicleFilter === "all" ? currentEntries : overstayingVehicles;
+  const allVehicles = vehicleFilter === "all" ? currentEntries : overstayingVehicles;
+  
+  const totalPages = Math.ceil((allVehicles?.length || 0) / itemsPerPage);
+  const startIndex = (currentPage - 1) * itemsPerPage;
+  const endIndex = startIndex + itemsPerPage;
+  const displayedVehicles = allVehicles?.slice(startIndex, endIndex);
 
   const getProductIcon = (product: string) => {
     switch (product.toLowerCase()) {
@@ -220,6 +227,35 @@ export default function Dashboard() {
                   </TableBody>
                 </Table>
               </div>
+              
+              {allVehicles && allVehicles.length > itemsPerPage && (
+                <div className="flex items-center justify-between mt-4">
+                  <p className="text-sm text-muted-foreground">
+                    Showing {startIndex + 1} to {Math.min(endIndex, allVehicles.length)} of {allVehicles.length} entries
+                  </p>
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
+                      disabled={currentPage === 1}
+                    >
+                      <ChevronLeft className="h-4 w-4" />
+                    </Button>
+                    <span className="text-sm">
+                      Page {currentPage} of {totalPages}
+                    </span>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
+                      disabled={currentPage === totalPages}
+                    >
+                      <ChevronRight className="h-4 w-4" />
+                    </Button>
+                  </div>
+                </div>
+              )}
             </TabsContent>
           </Tabs>
         </CardContent>

@@ -1,14 +1,9 @@
 import '@testing-library/jest-dom';
 
 // Mock matchMedia used in ThemeProvider
-declare global {
-  interface Window {
-    matchMedia: (query: string) => MediaQueryList;
-  }
-}
-
-if (typeof window !== 'undefined' && !window.matchMedia) {
-  window.matchMedia = (query: string) => ({
+Object.defineProperty(window, 'matchMedia', {
+  writable: true,
+  value: (query: string) => ({
     matches: false,
     media: query,
     onchange: null,
@@ -17,5 +12,5 @@ if (typeof window !== 'undefined' && !window.matchMedia) {
     addEventListener: () => {},
     removeEventListener: () => {},
     dispatchEvent: () => false,
-  } as unknown as MediaQueryList);
-}
+  }),
+});
