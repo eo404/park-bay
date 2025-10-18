@@ -1,73 +1,110 @@
-# Welcome to your Lovable project
+# 🚗 Park-Bay — Smart Parking Monitoring System
 
-## Project info
+[![Vite](https://img.shields.io/badge/Built%20With-Vite-646CFF?logo=vite&logoColor=white)](https://vitejs.dev/)
+[![React](https://img.shields.io/badge/Frontend-React-61DAFB?logo=react&logoColor=white)](https://reactjs.org/)
+[![TypeScript](https://img.shields.io/badge/Language-TypeScript-007ACC?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![TailwindCSS](https://img.shields.io/badge/UI-TailwindCSS-38B2AC?logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![shadcn/ui](https://img.shields.io/badge/Components-shadcn/ui-000000?logo=shadcnui&logoColor=white)](https://ui.shadcn.com/)
+[![License](https://img.shields.io/badge/License-MIT-green)](./LICENSE)
 
-**URL**: https://lovable.dev/projects/7bf007f2-37ad-4bb4-9961-102d67ee280e
+---
 
-## How can I edit this code?
+## 🧠 About the Project
 
-There are several ways of editing your application.
+**Park-Pay** is a modern, intelligent **parking and payment management system** developed using the **Vibe Coding Methodology** — a creative and efficient development approach that combines *clarity, collaboration, and flow-state-driven design*.  
 
-**Use Lovable**
+The system helps organizations efficiently manage limited parking spaces, automate vehicle entry/exit tracking, and streamline payments for different vehicle categories.  
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/7bf007f2-37ad-4bb4-9961-102d67ee280e) and start prompting.
+Built using the **Vibe Stack**:  
+> ⚡ Vite + 🎨 Tailwind CSS + 🧩 React + 🪄 shadcn/ui + 🔷 TypeScript
 
-Changes made via Lovable will be committed automatically to this repo.
+---
 
-**Use your preferred IDE**
+## 🌈 What is Vibe Coding Methodology?
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+**Vibe Coding** is a modern development methodology focusing on:
+- 🎧 **Flow-based Development** – Code while maintaining creative rhythm and minimal distractions.  
+- 🧭 **Component Harmony** – Maintain balance and reusability in UI components.  
+- 💬 **Collaborative Clarity** – Every developer understands the intent behind the code.  
+- ⚙️ **Iterative Feedback Loops** – Continuous design–develop–reflect cycles.  
+- 🌱 **Progressive Enhancement** – Start simple, then gradually evolve features with style and stability.  
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+> Think of Vibe Coding as “Agile with Flow.” It’s not just how you build; it’s *how you feel while building.*
 
-Follow these steps:
+---
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
+## 🏗️ Tech Stack
+
+| Layer | Technology | Description |
+|-------|-------------|-------------|
+| Frontend | [React](https://reactjs.org/) | UI rendering and routing |
+| Build Tool | [Vite](https://vitejs.dev/) | Lightning-fast development & bundling |
+| Styling | [Tailwind CSS](https://tailwindcss.com/) | Utility-first styling framework |
+| UI Components | [shadcn/ui](https://ui.shadcn.com/) | Elegant, accessible, reusable components |
+| Language | [TypeScript](https://www.typescriptlang.org/) | Strong typing and error safety |
+
+---
+
+## ⚙️ Installation & Setup
+
+To run this project locally, follow these steps:
+
+# 1️⃣ Clone the repository
 git clone <YOUR_GIT_URL>
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+# 2️⃣ Move into the project folder
+cd park-pay
 
-# Step 3: Install the necessary dependencies.
-npm i
+# 3️⃣ Install dependencies
+npm install
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
-```
+# 4️⃣ Start the development server
+npm run dev 
 
-**Edit a file directly in GitHub**
+🚦 Core Features
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+🅿️ Smart Parking Slot Management
 
-**Use GitHub Codespaces**
+💳 Integrated Payment System
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+🔐 Role-Based Access Control
 
-## What technologies are used for this project?
+📊 Dashboard Analytics
 
-This project is built with:
+📱 Responsive UI for all devices
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+⚡ Instant Updates with Vite HMR
 
-## How can I deploy this project?
+💡 Vibe Coding Workflow
 
-Simply open [Lovable](https://lovable.dev/projects/7bf007f2-37ad-4bb4-9961-102d67ee280e) and click on Share -> Publish.
+1️⃣ Set the vibe  →  Define mood, flow, and intent of the session  
+2️⃣ Design rhythm  →  Visualize the UI or system behavior  
+3️⃣ Code in flow   →  Write clean, meaningful, modular code  
+4️⃣ Review harmony →  Ensure all parts align with project vibe  
+5️⃣ Reflect & vibe  →  Learn, tweak, and improve next iteration  
 
-## Can I connect a custom domain to my Lovable project?
+🧑‍💻 Contributing
 
-Yes, you can!
+Contributions are welcome!
+Please follow these steps:
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+# Create a new branch
+git checkout -b feature/your-feature-name
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+# Make changes and commit
+git commit -m "Add: your feature description"
+
+# Push to your branch
+git push origin feature/your-feature-name
+
+# Open a Pull Request 🎉
+
+🪩 Built with Vibe, by Eo
+
+“Code is not just logic — it’s rhythm, harmony, and expression.”
+— Vibe Coding Manifesto
+
+
+---
+
+
