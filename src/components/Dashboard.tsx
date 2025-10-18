@@ -55,7 +55,7 @@ export default function Dashboard() {
       if (error) throw error;
       return data as ParkingEntry[];
     },
-    refetchInterval: 5000,
+    refetchInterval: 30000, // Reduced from 5s to 30s for better performance
   });
 
   const { data: notificationSettings } = useQuery({
